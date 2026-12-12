@@ -68,7 +68,7 @@ def ping_host(host="8.8.8.8", count=12):
     # Derive statistics from individual replies; summary text varies by OS language.
     times = [
         float(value.replace(",", "."))
-        for value in re.findall(r"time[=<]\s*(\d+(?:[.,]\d+)?)\s*ms", output, re.I)
+        for value in re.findall(r"(?:time|zeit)[=<]\s*(\d+(?:[.,]\d+)?)\s*ms", output, re.I)
     ]
     received = len(times)
     loss = round((count - received) / count * 100, 1) if count else None
