@@ -37,8 +37,6 @@ jobs:
         run: >
           pyinstaller --noconfirm --clean --onefile --windowed
           --name OpenWifi
-          --collect-all PySide6
-          --collect-all shiboken6
           main.py
 
       - name: Upload executable artifact
