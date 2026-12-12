@@ -93,3 +93,57 @@ def ping_host(host="8.8.8.8", count=12):
 
 def run_diagnosis(host="8.8.8.8"):
     return {"host": host, "ping": ping_host(host)}
+
+
+def run_load_test(host="8.8.8.8"):
+    """Compare idle ping with ping while downloading a capped 20 MB test payload."""
+    import threading
+    import time
+    import urllib.request
+
+    idle = ping_host(host, count=4)
+    if idle.get("status") != "ok" or idle.get("avg_ms") is None:
+        return {"idle_ms": None, "loaded_ms": None, "status": "idle_ping_failed"}
+
+    samples = []
+    stop = threading.Event()
+
+    def ping_loop():
+        while not stop.is_set():
+            sample = ping_host(host, count=1)
+            if sample.get("avg_ms") is not None:
+                samples.append(sample["avg_ms"])
+            stop.wait(0.35)
+
+    def download_load():
+        request = urllib.request.Request(
+            "https://speed.cloudflare.com/__down?bytes=20000000",
+            headers={"User-Agent": "OpenWifi/0.1"}
+        )
+        with urllib.request.urlopen(request, timeout=12) as response:
+            remaining = 20 * 1024 * 1024
+            while remaining > 0 and not stop.is_set():
+                chunk = response.read(min(65536, remaining))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
+
+    thread = threading.Thread(target=ping_loop, daemon=True)
+    thread.start()
+    download_error = None
+    try:
+        download_load()
+    except Exception as exc:
+        download_error = str(exc)
+    finally:
+        stop.set()
+        thread.join(timeout=2)
+
+    if download_error or not samples:
+        return {"idle_ms": idle["avg_ms"], "loaded_ms": None, "status": "load_failed"}
+    return {
+        "idle_ms": idle["avg_ms"],
+        "loaded_ms": round(statistics.mean(samples), 2),
+        "status": "ok",
+        "samples": len(samples),
+    }
