@@ -6,12 +6,25 @@ Open-source Wi-Fi diagnostics for **Windows, Linux and macOS**.
 
 Open Wifi measures basic connection latency and packet loss, reads Wi-Fi details exposed by the operating system, and turns the results into practical explanations.
 
+## Download for Windows
+
+A Windows standalone executable is built automatically by GitHub Actions. It is designed to run without a separate Python installation.
+
+- Open the [Actions page](https://github.com/SimonWalther-Dev/Open-Wifi/actions).
+- Select the latest successful **Build Windows executable** run.
+- Download the `Open-Wifi-Windows` artifact.
+- Extract the ZIP and start `OpenWifi.exe`.
+
+Tagged versions (for example `v0.1.0`) are published as downloadable files on the [Releases page](https://github.com/SimonWalther-Dev/Open-Wifi/releases).
+
+**Note:** The first build is still a prototype. Windows may show a SmartScreen warning because the executable is not code-signed. Only download builds from this official repository. A first launch can take a little longer because the one-file executable extracts its bundled files.
+
 ## Features
 
 - Cross-platform desktop interface built with Python and PySide6.
 - Switchable English and German interface.
 - Dark and light themes.
-- Ping latency and packet-loss check against a configurable test host (currently `1.1.1.1`).
+- Ping latency and packet-loss check against a public test host (currently `1.1.1.1`).
 - Best-effort Wi-Fi SSID and signal information from native OS tools.
 - Rule-based explanations and recommendations.
 - No account, telemetry, password collection, or scanning of other people's networks.
@@ -20,7 +33,7 @@ Open Wifi measures basic connection latency and packet loss, reads Wi-Fi details
 
 Screenshots will be added after the first UI testing round.
 
-## Requirements
+## Requirements (when running from source)
 
 - Python 3.10 or newer
 - Windows 10/11, a recent Linux desktop, or macOS
@@ -57,12 +70,8 @@ The app only inspects the computer's own active connection. It does not attempt 
 
 ```text
 Open-Wifi/
+├── .github/workflows/build-windows.yml
 ├── open_wifi/
-│   ├── app.py
-│   ├── diagnostics.py
-│   ├── i18n.py
-│   ├── network_info.py
-│   └── recommendations.py
 ├── tests/
 ├── main.py
 ├── requirements.txt
@@ -79,6 +88,7 @@ Open-Wifi/
 - [x] Basic latency and packet-loss measurement
 - [x] Best-effort Wi-Fi information
 - [x] Initial recommendations
+- [x] Automated Windows executable build
 - [ ] More reliable adapter detection on all platforms
 - [ ] Optional download/upload speed test with explicit user consent
 - [ ] Connection history and report export
