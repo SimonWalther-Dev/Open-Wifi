@@ -195,6 +195,14 @@ class AnimatedCard(QFrame):
         super().__init__(parent)
 
 
+class NetworkInfoWorker(QThread):
+    result_ready = Signal(dict)
+
+    def run(self):
+        # Read Wi-Fi details without blocking the first window paint.
+        self.result_ready.emit(get_network_info())
+
+
 class DiagnosticWorker(QThread):
     result_ready = Signal(dict, dict)
 
@@ -219,7 +227,12 @@ class MainWindow(QMainWindow):
         self.theme = self.settings.value("theme", "dark")
         if self.theme not in ("dark", "light"):
             self.theme = "dark"
-        self.network = get_network_info()
+        self.network = {
+            "connection": "Unknown",
+            "ssid": None,
+            "signal_percent": None,
+            "signal_dbm": None,
+        }
         self.last_ping = None
         self.setMinimumSize(980, 690)
         self.resize(1180, 820)
@@ -227,6 +240,15 @@ class MainWindow(QMainWindow):
         self.translate_ui()
         self.apply_theme()
         self.set_page(0)
+
+        # Start Wi-Fi discovery after the UI is constructed, in a background thread.
+        self.network_worker = NetworkInfoWorker(self)
+        self.network_worker.result_ready.connect(self.update_network_info)
+        self.network_worker.start()
+
+    def update_network_info(self, network):
+        self.network = network
+        self.show_network()
 
     def setup_ui(self):
         root = QWidget()
