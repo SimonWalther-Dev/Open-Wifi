@@ -97,7 +97,7 @@ Contributions are welcome! Read [CONTRIBUTING.md](CONTRIBUTING.md) before openin
 
 ## AI disclosure
 
-AI was used to help develop parts of this software.
+AI was used to help develop parts of this software (for example translating).
 
 ## License
 
