@@ -6,6 +6,18 @@ Open-source connection diagnostics for **Windows, Linux and macOS**.
 
 Open Wifi measures latency, packet loss and latency variation, reads Wi-Fi details exposed by the operating system, and turns the results into practical explanations.
 
+## Features
+
+- Desktop dashboard with a compact navigation sidebar and modular metric cards.
+- Dark and light appearance.
+- Nine interface languages: English, German, Spanish, French, Italian, Dutch, Polish, Portuguese and Turkish.
+- Automatically selects a supported language from the operating system on first launch.
+- Editable ping destination: use an IP address or DNS hostname. Default: `8.8.8.8`.
+- Average, minimum and maximum latency, packet loss and jitter.
+- Better explanations for unreachable hosts, DNS errors, high latency, packet loss and unstable response times.
+- Best-effort Wi-Fi SSID and signal information from native OS tools.
+- No account, telemetry, password collection, or scanning of other people's networks.
+
 ## Download for Windows
 
 A Windows standalone executable is built automatically by GitHub Actions. It is designed to run without a separate Python installation.
@@ -15,19 +27,9 @@ A Windows standalone executable is built automatically by GitHub Actions. It is 
 - Download the `Open-Wifi-Windows` artifact.
 - Extract the ZIP and start `OpenWifi.exe`.
 
-Tagged versions (for example `v0.1.0`) are published on the [Releases page](https://github.com/SimonWalther-Dev/Open-Wifi/releases).
+Tagged versions are published on the [Releases page](https://github.com/SimonWalther-Dev/Open-Wifi/releases).
 
 **Note:** The executable is not code-signed, so Windows SmartScreen may show a warning. Only download builds from this official repository.
-
-## Features
-
-- Redesigned desktop interface with dark and light themes.
-- English and German interface.
-- Editable ping target: use an IP address or DNS hostname. Default: `8.8.8.8`.
-- Average, minimum and maximum latency, packet loss and jitter.
-- Better explanations for unreachable hosts, DNS errors, high latency, packet loss and unstable response times.
-- Best-effort Wi-Fi SSID and signal information from native OS tools.
-- No account, telemetry, password collection, or scanning of other people's networks.
 
 ## Requirements (when running from source)
 
@@ -78,11 +80,11 @@ Open-Wifi/
 ## Roadmap
 
 - [x] Cross-platform desktop foundation
-- [x] English and German UI
+- [x] Nine interface languages
 - [x] Dark and light themes
 - [x] Editable ping target
 - [x] Latency, packet-loss and jitter measurements
-- [x] Initial recommendations
+- [x] Modular dashboard redesign
 - [x] Automated Windows executable build
 - [ ] More reliable adapter detection on all platforms
 - [ ] Optional download/upload speed test with explicit user consent
