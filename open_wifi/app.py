@@ -773,6 +773,11 @@ class MainWindow(QMainWindow):
         ssid = self.network.get("ssid") or text["unknown"]
         connection = self.network.get("connection") or text["unknown"]
         details = f'{text["adapter"]}:  {connection}\n{text["ssid"]}:  {ssid}'
+        radio = get_advanced_wifi_info()
+        radio_labels = (("band", "Band"), ("channel", "Channel"), ("radio_type", "Wi-Fi standard"))
+        radio_values = [f"{label}: {radio[key]}" for key, label in radio_labels if radio.get(key) is not None]
+        if radio_values:
+            details += "\n" + "  |  ".join(radio_values)
         signal = self.network.get("signal_percent")
         dbm = self.network.get("signal_dbm")
         if signal is not None:
