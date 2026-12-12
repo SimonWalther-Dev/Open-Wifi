@@ -106,6 +106,10 @@ Contributions are welcome! Read [CONTRIBUTING.md](CONTRIBUTING.md) before openin
 
 AI was used to help develop parts of this software (for example translating).
 
+
+##Donate
+
+You can Donate to this project trough: https://www.paypal.me/SimonWaltherDev  (Managed by Parents)
 ## License
 
 Open Wifi is released under the MIT License. See [LICENSE](LICENSE).
