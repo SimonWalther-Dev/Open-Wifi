@@ -1,5 +1,7 @@
-from PySide6.QtCore import QThread, Signal, QSettings, QLocale, Qt
+from PySide6.QtCore import QThread, Signal, QSettings, QLocale, Qt, QPropertyAnimation, QEasingCurve, QSequentialAnimationGroup
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
+    QGraphicsDropShadowEffect, QGraphicsOpacityEffect,
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QComboBox, QFrame, QGridLayout, QTextEdit,
     QLineEdit, QStackedWidget
@@ -16,6 +18,39 @@ LANGUAGES = [
     ("Français", "fr"), ("Italiano", "it"), ("Nederlands", "nl"),
     ("Polski", "pl"), ("Português", "pt"), ("Türkçe", "tr"),
 ]
+
+
+class AnimatedCard(QFrame):
+    """Card with a restrained shadow animation on hover."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setMouseTracking(True)
+        self.shadow = QGraphicsDropShadowEffect(self)
+        self.shadow.setBlurRadius(4)
+        self.shadow.setOffset(0, 1)
+        self.shadow.setColor(QColor(0, 0, 0, 38))
+        self.setGraphicsEffect(self.shadow)
+        self._shadow_animation = None
+
+    def _animate_shadow(self, target):
+        if self._shadow_animation is not None:
+            self._shadow_animation.stop()
+        animation = QPropertyAnimation(self.shadow, b"blurRadius", self)
+        animation.setDuration(190)
+        animation.setStartValue(self.shadow.blurRadius())
+        animation.setEndValue(target)
+        animation.setEasingCurve(QEasingCurve.OutCubic)
+        self._shadow_animation = animation
+        animation.start()
+
+    def enterEvent(self, event):
+        self._animate_shadow(13)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self._animate_shadow(4)
+        super().leaveEvent(event)
 
 
 class DiagnosticWorker(QThread):
@@ -109,6 +144,18 @@ class MainWindow(QMainWindow):
         topbar.addWidget(self.page_heading, 1)
         self.status_dot = QLabel("●")
         self.status_dot.setObjectName("statusDot")
+        self.status_effect = QGraphicsOpacityEffect(self.status_dot)
+        self.status_effect.setOpacity(1.0)
+        self.status_dot.setGraphicsEffect(self.status_effect)
+        self.scan_pulse = QSequentialAnimationGroup(self)
+        for start, end in ((1.0, 0.35), (0.35, 1.0)):
+            pulse = QPropertyAnimation(self.status_effect, b"opacity")
+            pulse.setDuration(620)
+            pulse.setStartValue(start)
+            pulse.setEndValue(end)
+            pulse.setEasingCurve(QEasingCurve.InOutSine)
+            self.scan_pulse.addAnimation(pulse)
+        self.scan_pulse.setLoopCount(-1)
         topbar.addWidget(self.status_dot)
         self.status_label = QLabel()
         self.status_label.setObjectName("statusLabel")
@@ -119,6 +166,10 @@ class MainWindow(QMainWindow):
         self.pages.setObjectName("pages")
         self.pages.addWidget(self.build_overview_page())
         self.pages.addWidget(self.build_settings_page())
+        self.pages_effect = QGraphicsOpacityEffect(self.pages)
+        self.pages_effect.setOpacity(1.0)
+        self.pages.setGraphicsEffect(self.pages_effect)
+        self.page_transition = None
         content_layout.addWidget(self.pages, 1)
 
         self.footer = QLabel()
@@ -136,7 +187,7 @@ class MainWindow(QMainWindow):
         self.overview_subtitle.setObjectName("muted")
         layout.addWidget(self.overview_subtitle)
 
-        target_card = QFrame()
+        target_card = AnimatedCard()
         target_card.setObjectName("panel")
         target_layout = QVBoxLayout(target_card)
         target_layout.setContentsMargins(16, 14, 16, 14)
@@ -166,7 +217,7 @@ class MainWindow(QMainWindow):
         metrics.setSpacing(12)
         self.values = {}
         for index, key in enumerate(("latency", "loss", "jitter", "signal")):
-            card = QFrame()
+            card = AnimatedCard()
             card.setObjectName("metricCard")
             card_layout = QVBoxLayout(card)
             card_layout.setContentsMargins(16, 14, 16, 15)
@@ -188,7 +239,7 @@ class MainWindow(QMainWindow):
         lower = QHBoxLayout()
         lower.setSpacing(12)
 
-        connection_card = QFrame()
+        connection_card = AnimatedCard()
         connection_card.setObjectName("panel")
         connection_layout = QVBoxLayout(connection_card)
         connection_layout.setContentsMargins(16, 15, 16, 16)
@@ -203,7 +254,7 @@ class MainWindow(QMainWindow):
         connection_layout.addStretch(1)
         lower.addWidget(connection_card, 1)
 
-        analysis_card = QFrame()
+        analysis_card = AnimatedCard()
         analysis_card.setObjectName("panel")
         analysis_layout = QVBoxLayout(analysis_card)
         analysis_layout.setContentsMargins(16, 15, 16, 14)
@@ -233,7 +284,7 @@ class MainWindow(QMainWindow):
         settings_row = QHBoxLayout()
         settings_row.setSpacing(12)
 
-        language_card = QFrame()
+        language_card = AnimatedCard()
         language_card.setObjectName("panel")
         language_layout = QVBoxLayout(language_card)
         language_layout.setContentsMargins(18, 18, 18, 18)
@@ -249,7 +300,7 @@ class MainWindow(QMainWindow):
         language_layout.addStretch(1)
         settings_row.addWidget(language_card, 1)
 
-        theme_card = QFrame()
+        theme_card = AnimatedCard()
         theme_card.setObjectName("panel")
         theme_layout = QVBoxLayout(theme_card)
         theme_layout.setContentsMargins(18, 18, 18, 18)
@@ -264,7 +315,7 @@ class MainWindow(QMainWindow):
         settings_row.addWidget(theme_card, 1)
         layout.addLayout(settings_row)
 
-        info_card = QFrame()
+        info_card = AnimatedCard()
         info_card.setObjectName("panel")
         info_layout = QVBoxLayout(info_card)
         info_layout.setContentsMargins(18, 18, 18, 18)
@@ -353,6 +404,19 @@ class MainWindow(QMainWindow):
             text["overview_title"] if index == 0 else text["settings_title"]
         )
 
+        # Fade the newly selected page in without delaying interaction.
+        if self.page_transition is not None:
+            self.page_transition.stop()
+        self.pages_effect.setOpacity(0.72)
+        self.page_transition = QPropertyAnimation(
+            self.pages_effect, b"opacity", self
+        )
+        self.page_transition.setDuration(240)
+        self.page_transition.setStartValue(0.72)
+        self.page_transition.setEndValue(1.0)
+        self.page_transition.setEasingCurve(QEasingCurve.OutCubic)
+        self.page_transition.start()
+
     def change_language(self):
         self.lang = self.language_box.currentData()
         self.settings.setValue("language", self.lang)
@@ -430,6 +494,9 @@ class MainWindow(QMainWindow):
         self.settings.setValue("host", host)
         self.scan_button.setEnabled(False)
         self.status_label.setText(TEXT[self.lang]["checking"])
+        self.status_dot.setStyleSheet("color:#51c7b1;font-size:15px")
+        self.status_effect.setOpacity(1.0)
+        self.scan_pulse.start()
         self.output.setPlainText(TEXT[self.lang]["checking"])
         self.worker = DiagnosticWorker(host)
         self.worker.result_ready.connect(self.show_results)
@@ -437,6 +504,8 @@ class MainWindow(QMainWindow):
         self.worker.start()
 
     def show_results(self, network, result):
+        self.scan_pulse.stop()
+        self.status_effect.setOpacity(1.0)
         self.network = network
         self.last_ping = result["ping"]
         self.render_results(self.last_ping)
