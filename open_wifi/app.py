@@ -201,7 +201,9 @@ class NetworkInfoWorker(QThread):
 
     def run(self):
         # Read Wi-Fi details without blocking the first window paint.
-        self.result_ready.emit(get_network_info())
+        network = get_network_info()
+        network["radio"] = get_advanced_wifi_info()
+        self.result_ready.emit(network)
 
 
 class DiagnosticWorker(QThread):
@@ -213,7 +215,9 @@ class DiagnosticWorker(QThread):
 
     def run(self):
         # Keep network checks off the UI thread.
-        self.result_ready.emit(get_network_info(), run_diagnosis(self.host))
+        network = get_network_info()
+        network["radio"] = get_advanced_wifi_info()
+        self.result_ready.emit(network, run_diagnosis(self.host))
 
 
 
@@ -773,7 +777,7 @@ class MainWindow(QMainWindow):
         ssid = self.network.get("ssid") or text["unknown"]
         connection = self.network.get("connection") or text["unknown"]
         details = f'{text["adapter"]}:  {connection}\n{text["ssid"]}:  {ssid}'
-        radio = get_advanced_wifi_info()
+        radio = self.network.get("radio", {})
         radio_labels = (("band", "Band"), ("channel", "Channel"), ("radio_type", "Wi-Fi standard"))
         radio_values = [f"{label}: {radio[key]}" for key, label in radio_labels if radio.get(key) is not None]
         if radio_values:
