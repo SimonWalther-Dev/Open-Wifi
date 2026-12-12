@@ -115,10 +115,10 @@ def get_advanced_wifi_info():
             ).stdout
             import re
             patterns = {
-                "radio_type": r"Radio type\\s*:\\s*(.+)",
-                "channel": r"Channel\\s*:\\s*(\\d+)",
-                "receive_mbps": r"Receive rate \\(Mbps\\)\\s*:\\s*(\\d+)",
-                "transmit_mbps": r"Transmit rate \\(Mbps\\)\\s*:\\s*(\\d+)",
+                "radio_type": r"Radio type\s*:\s*(.+)",
+                "channel": r"Channel\s*:\s*(\d+)",
+                "receive_mbps": r"Receive rate \(Mbps\)\s*:\s*(\d+)",
+                "transmit_mbps": r"Transmit rate \(Mbps\)\s*:\s*(\d+)",
             }
             for key, pattern in patterns.items():
                 match = re.search(pattern, output, re.I)
