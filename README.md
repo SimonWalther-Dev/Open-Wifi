@@ -99,6 +99,12 @@ Open-Wifi/
 
 Contributions are welcome! Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Please do not share passwords, private network credentials, or diagnostic logs containing personal information.
 
+
+## AI Disclosing
+
+I used AI to creat elements of the software 
+
+
 ## License
 
 Open Wifi is released under the MIT License. See [LICENSE](LICENSE).
