@@ -1,15 +1,16 @@
-from PySide6.QtCore import QThread, Signal, QSettings, QLocale, Qt, QUrl
+from PySide6.QtCore import QThread, Signal, QSettings, QLocale, Qt, QUrl, QTimer
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QComboBox, QFrame, QGridLayout, QTextEdit,
-    QLineEdit, QStackedWidget, QDialog
+    QLineEdit, QStackedWidget, QDialog, QFileDialog, QScrollArea
 )
 
 from open_wifi.i18n import TEXT
 from open_wifi.network_info import get_network_info
 from open_wifi.diagnostics import run_diagnosis, validate_host
 from open_wifi.recommendations import build_recommendations
+from open_wifi.advanced_diagnostics import run_speed_test, build_smart_analysis, get_advanced_wifi_info, report_payload
 
 
 LANGUAGES = [
@@ -230,6 +231,25 @@ class LoadTestWorker(QThread):
         self.result_ready.emit(run_load_test(self.host))
 
 
+class SpeedTestWorker(QThread):
+    result_ready = Signal(dict)
+
+    def run(self):
+        self.result_ready.emit(run_speed_test())
+
+
+class MonitorWorker(QThread):
+    result_ready = Signal(dict)
+
+    def __init__(self, host):
+        super().__init__()
+        self.host = host
+
+    def run(self):
+        from open_wifi.diagnostics import ping_host
+        self.result_ready.emit(ping_host(self.host, count=1))
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -249,6 +269,19 @@ class MainWindow(QMainWindow):
             "signal_dbm": None,
         }
         self.last_ping = None
+        self.last_load = None
+        self.last_speed = None
+        import json
+        try:
+            self.monitor_history = json.loads(self.settings.value("monitor_history", "[]"))
+            if not isinstance(self.monitor_history, list):
+                self.monitor_history = []
+        except (ValueError, TypeError):
+            self.monitor_history = []
+        self.monitor_timer = QTimer(self)
+        self.monitor_timer.setInterval(2500)
+        self.monitor_timer.timeout.connect(self.monitor_tick)
+        self.monitor_running = False
         self.setMinimumSize(980, 690)
         self.resize(1180, 820)
         self.setup_ui()
@@ -337,7 +370,11 @@ class MainWindow(QMainWindow):
 
         self.pages = QStackedWidget()
         self.pages.setObjectName("pages")
-        self.pages.addWidget(self.build_overview_page())
+        overview_scroll = QScrollArea()
+        overview_scroll.setWidgetResizable(True)
+        overview_scroll.setFrameShape(QFrame.NoFrame)
+        overview_scroll.setWidget(self.build_overview_page())
+        self.pages.addWidget(overview_scroll)
         self.pages.addWidget(self.build_donate_page())
         self.pages.addWidget(self.build_settings_page())
         content_layout.addWidget(self.pages, 1)
@@ -406,6 +443,38 @@ class MainWindow(QMainWindow):
         self.load_output.setWordWrap(True)
         load_layout.addWidget(self.load_output)
         layout.addWidget(load_card)
+
+        advanced_card = AnimatedCard()
+        advanced_card.setObjectName("panel")
+        advanced_layout = QVBoxLayout(advanced_card)
+        advanced_layout.setContentsMargins(16, 13, 16, 13)
+        advanced_layout.setSpacing(8)
+        advanced_head = QHBoxLayout()
+        self.monitor_title = QLabel("Live monitoring")
+        self.monitor_title.setObjectName("sectionTitle")
+        advanced_head.addWidget(self.monitor_title, 1)
+        self.monitor_button = QPushButton("Start monitoring")
+        self.monitor_button.setObjectName("secondary")
+        self.monitor_button.clicked.connect(self.toggle_monitor)
+        advanced_head.addWidget(self.monitor_button)
+        self.speed_button = QPushButton("Speed test")
+        self.speed_button.setObjectName("secondary")
+        self.speed_button.clicked.connect(self.start_speed_test)
+        advanced_head.addWidget(self.speed_button)
+        self.export_button = QPushButton("Export report")
+        self.export_button.setObjectName("secondary")
+        self.export_button.clicked.connect(self.export_report)
+        advanced_head.addWidget(self.export_button)
+        advanced_layout.addLayout(advanced_head)
+        self.monitor_output = QLabel("Live ping history will appear here.")
+        self.monitor_output.setObjectName("networkDetails")
+        self.monitor_output.setWordWrap(True)
+        advanced_layout.addWidget(self.monitor_output)
+        self.speed_output = QLabel("Optional speed test; uses internet data.")
+        self.speed_output.setObjectName("muted")
+        self.speed_output.setWordWrap(True)
+        advanced_layout.addWidget(self.speed_output)
+        layout.addWidget(advanced_card)
 
         metrics = QGridLayout()
         metrics.setSpacing(12)
@@ -843,6 +912,7 @@ class MainWindow(QMainWindow):
         self.load_worker.start()
 
     def show_load_test(self, result):
+        self.last_load = result
         load_text = LOAD_TEST_TEXT.get(self.lang, LOAD_TEST_TEXT["en"])
         idle = result.get("idle_ms")
         loaded = result.get("loaded_ms")
@@ -862,6 +932,82 @@ class MainWindow(QMainWindow):
             f'{load_text["delta"]}: +{increase:.1f} ms\\n'
             f'{load_text["rating"]}: {assessment}'
         )
+
+
+    def toggle_monitor(self):
+        self.monitor_running = not self.monitor_running
+        if self.monitor_running:
+            self.monitor_button.setText("Stop monitoring")
+            self.monitor_tick()
+            self.monitor_timer.start()
+        else:
+            self.monitor_timer.stop()
+            self.monitor_button.setText("Start monitoring")
+
+    def monitor_tick(self):
+        if not self.monitor_running:
+            return
+        if hasattr(self, "monitor_worker") and self.monitor_worker.isRunning():
+            return
+        host = self.target_input.text().strip()
+        if not validate_host(host):
+            self.monitor_output.setText(TEXT[self.lang]["invalid_host"])
+            return
+        self.monitor_worker = MonitorWorker(host)
+        self.monitor_worker.result_ready.connect(self.update_monitor_sample)
+        self.monitor_worker.start()
+
+    def update_monitor_sample(self, result):
+        import json
+        from datetime import datetime
+        sample = {"time": datetime.now().isoformat(timespec="seconds"),
+                  "ping_ms": result.get("avg_ms"), "loss_percent": result.get("loss_percent")}
+        self.monitor_history.append(sample)
+        self.monitor_history = self.monitor_history[-100:]
+        self.settings.setValue("monitor_history", json.dumps(self.monitor_history))
+        valid = [item["ping_ms"] for item in self.monitor_history if item.get("ping_ms") is not None]
+        if valid:
+            bars = " ".join("▁▂▃▄▅▆▇█"[min(7, int(value / max(1, max(valid)) * 7))] for value in valid[-32:])
+            self.monitor_output.setText(f"Live ping: {valid[-1]:.1f} ms  |  Samples: {len(valid)}\n{bars}")
+            if valid[-1] >= 150:
+                self.status_label.setText("High latency detected")
+        else:
+            self.monitor_output.setText("No ping replies. The target may filter ICMP.")
+
+    def start_speed_test(self):
+        self.speed_button.setEnabled(False)
+        self.speed_output.setText("Testing download and upload speed… Up to 9 MB of data.")
+        self.speed_worker = SpeedTestWorker()
+        self.speed_worker.result_ready.connect(self.show_speed_test)
+        self.speed_worker.finished.connect(lambda: self.speed_button.setEnabled(True))
+        self.speed_worker.start()
+
+    def show_speed_test(self, result):
+        self.last_speed = result
+        down, up = result.get("download_mbps"), result.get("upload_mbps")
+        if down is None:
+            self.speed_output.setText("Speed test failed. Check your connection and try again.")
+        else:
+            upload_text = f"{up:.1f} Mbps" if up is not None else "unavailable"
+            self.speed_output.setText(f"Download: {down:.1f} Mbps  |  Upload: {upload_text}")
+        if self.last_ping:
+            self.render_results(self.last_ping)
+
+    def export_report(self):
+        if not self.last_ping:
+            self.output.setPlainText("Run a connection analysis before exporting a report.")
+            return
+        path, _ = QFileDialog.getSaveFileName(self, "Export diagnostic report", "Open-Wifi-report.json", "JSON report (*.json)")
+        if not path:
+            return
+        import json
+        payload = report_payload(self.last_ping, self.network, self.last_load, self.last_speed, self.monitor_history)
+        try:
+            with open(path, "w", encoding="utf-8") as report_file:
+                json.dump(payload, report_file, ensure_ascii=False, indent=2)
+            self.status_label.setText("Report exported")
+        except OSError as exc:
+            self.output.setPlainText(f"Could not export report: {exc}")
 
     def show_results(self, network, result):
         self.network = network
@@ -905,4 +1051,6 @@ class MainWindow(QMainWindow):
             "",
             text["again"],
         ])
+        smart = build_smart_analysis(ping, self.network, self.last_load, self.last_speed)
+        lines.extend(["", "SMART ANALYSIS", *("• " + item[1] for item in smart)])
         self.output.setPlainText("\n".join(lines))
