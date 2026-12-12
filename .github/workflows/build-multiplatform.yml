@@ -18,7 +18,7 @@ jobs:
             name: Windows
           - os: ubuntu-22.04
             name: Linux
-          - os: macos-latest
+          - os: macos-15-intel
             name: macOS
     runs-on: ${{ matrix.os }}
     steps:
@@ -61,14 +61,14 @@ jobs:
           retention-days: 30
       - name: Upload Linux package
         if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Open-Wifi-Linux-Portable
           path: dist/OpenWifi
           retention-days: 30
       - name: Upload macOS package
         if: runner.os == 'macOS'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Open-Wifi-macOS-App
           path: dist/OpenWifi-macOS.zip
