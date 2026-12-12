@@ -215,6 +215,21 @@ class DiagnosticWorker(QThread):
         self.result_ready.emit(get_network_info(), run_diagnosis(self.host))
 
 
+
+LOAD_TEST_TEXT = {"en":{"title":"Latency under load","desc":"Compare idle latency with latency during a short download test (up to 20 MB).","button":"Run load test","running":"Running download load test…","idle":"Idle latency","loaded":"Latency under load","delta":"Latency increase","rating":"Assessment","good":"Small increase — your connection handles this load well.","moderate":"Moderate increase — real-time apps may feel slower during downloads.","high":"Large increase — possible bufferbloat. Large downloads may noticeably affect gaming and calls.","failed":"The load test could not complete. Check your connection and try again.","note":"This test downloads up to 20 MB from Cloudflare. Run it only when you are comfortable using mobile/data bandwidth."},"de":{"title":"Latenz unter Last","desc":"Vergleiche die Leerlauf-Latenz mit der Latenz während eines kurzen Downloadtests (bis zu 20 MB).","button":"Lasttest starten","running":"Download-Lasttest läuft…","idle":"Leerlauf-Latenz","loaded":"Latenz unter Last","delta":"Latenzanstieg","rating":"Bewertung","good":"Geringer Anstieg – deine Verbindung kommt mit dieser Last gut zurecht.","moderate":"Mittlerer Anstieg – Echtzeitanwendungen können bei Downloads langsamer reagieren.","high":"Starker Anstieg – mögliches Bufferbloat. Große Downloads können Gaming und Gespräche deutlich beeinträchtigen.","failed":"Der Lasttest konnte nicht abgeschlossen werden. Prüfe deine Verbindung und versuche es erneut.","note":"Dieser Test lädt bis zu 20 MB von Cloudflare herunter. Starte ihn nur, wenn der Datenverbrauch für dich in Ordnung ist."}}
+
+class LoadTestWorker(QThread):
+    result_ready = Signal(dict)
+
+    def __init__(self, host):
+        super().__init__()
+        self.host = host
+
+    def run(self):
+        from open_wifi.diagnostics import run_load_test
+        self.result_ready.emit(run_load_test(self.host))
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -367,6 +382,30 @@ class MainWindow(QMainWindow):
         self.target_note.setObjectName("muted")
         target_layout.addWidget(self.target_note)
         layout.addWidget(target_card)
+
+        load_card = AnimatedCard()
+        load_card.setObjectName("panel")
+        load_layout = QVBoxLayout(load_card)
+        load_layout.setContentsMargins(16, 13, 16, 13)
+        load_layout.setSpacing(7)
+        load_head = QHBoxLayout()
+        self.load_title = QLabel()
+        self.load_title.setObjectName("sectionTitle")
+        load_head.addWidget(self.load_title, 1)
+        self.load_button = QPushButton()
+        self.load_button.setObjectName("secondary")
+        self.load_button.clicked.connect(self.start_load_test)
+        load_head.addWidget(self.load_button)
+        load_layout.addLayout(load_head)
+        self.load_description = QLabel()
+        self.load_description.setObjectName("muted")
+        self.load_description.setWordWrap(True)
+        load_layout.addWidget(self.load_description)
+        self.load_output = QLabel()
+        self.load_output.setObjectName("networkDetails")
+        self.load_output.setWordWrap(True)
+        load_layout.addWidget(self.load_output)
+        layout.addWidget(load_card)
 
         metrics = QGridLayout()
         metrics.setSpacing(12)
@@ -617,6 +656,10 @@ class MainWindow(QMainWindow):
         self.donate_thanks.setText(donate_text["thanks"])
         self.donate_button.setText(donate_text["button"])
         self.overview_subtitle.setText(text["overview_subtitle"])
+        load_text = LOAD_TEST_TEXT.get(self.lang, LOAD_TEST_TEXT["en"])
+        self.load_title.setText(load_text["title"])
+        self.load_description.setText(load_text["desc"] + "\\n" + load_text["note"])
+        self.load_button.setText(load_text["button"])
         self.target_label.setText(text["target"])
         self.target_input.setPlaceholderText(text["target_hint"])
         self.target_note.setText(text["target_note"])
@@ -784,6 +827,41 @@ class MainWindow(QMainWindow):
         self.worker.result_ready.connect(self.show_results)
         self.worker.finished.connect(lambda: self.scan_button.setEnabled(True))
         self.worker.start()
+
+    def start_load_test(self):
+        host = self.target_input.text().strip()
+        if not validate_host(host):
+            self.load_output.setText(TEXT[self.lang]["invalid_host"])
+            self.target_input.setFocus()
+            return
+        self.load_button.setEnabled(False)
+        load_text = LOAD_TEST_TEXT.get(self.lang, LOAD_TEST_TEXT["en"])
+        self.load_output.setText(load_text["running"])
+        self.load_worker = LoadTestWorker(host)
+        self.load_worker.result_ready.connect(self.show_load_test)
+        self.load_worker.finished.connect(lambda: self.load_button.setEnabled(True))
+        self.load_worker.start()
+
+    def show_load_test(self, result):
+        load_text = LOAD_TEST_TEXT.get(self.lang, LOAD_TEST_TEXT["en"])
+        idle = result.get("idle_ms")
+        loaded = result.get("loaded_ms")
+        if idle is None or loaded is None:
+            self.load_output.setText(load_text["failed"])
+            return
+        increase = max(0.0, loaded - idle)
+        if increase < 30:
+            assessment = load_text["good"]
+        elif increase < 100:
+            assessment = load_text["moderate"]
+        else:
+            assessment = load_text["high"]
+        self.load_output.setText(
+            f'{load_text["idle"]}: {idle:.1f} ms   |   '
+            f'{load_text["loaded"]}: {loaded:.1f} ms   |   '
+            f'{load_text["delta"]}: +{increase:.1f} ms\\n'
+            f'{load_text["rating"]}: {assessment}'
+        )
 
     def show_results(self, network, result):
         self.network = network
