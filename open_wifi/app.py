@@ -658,7 +658,7 @@ class MainWindow(QMainWindow):
         self.overview_subtitle.setText(text["overview_subtitle"])
         load_text = LOAD_TEST_TEXT.get(self.lang, LOAD_TEST_TEXT["en"])
         self.load_title.setText(load_text["title"])
-        self.load_description.setText(load_text["desc"] + "\\n" + load_text["note"])
+        self.load_description.setText(load_text["desc"] + "\n" + load_text["note"])
         self.load_button.setText(load_text["button"])
         self.target_label.setText(text["target"])
         self.target_input.setPlaceholderText(text["target_hint"])
