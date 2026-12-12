@@ -1,0 +1,75 @@
+name: Build portable desktop packages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows
+          - os: ubuntu-22.04
+            name: Linux
+          - os: macos-latest
+            name: macOS
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install Linux Qt runtime dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libxkbcommon0 libdbus-1-3 libxcb-cursor0
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+      - name: Build Windows executable
+        if: runner.os == 'Windows'
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name OpenWifi main.py
+      - name: Build Linux executable
+        if: runner.os == 'Linux'
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name OpenWifi main.py
+      - name: Build macOS application
+        if: runner.os == 'macOS'
+        run: pyinstaller --noconfirm --clean --windowed --name OpenWifi main.py
+      - name: Package macOS app
+        if: runner.os == 'macOS'
+        run: cd dist && zip -r OpenWifi-macOS.zip OpenWifi.app
+      - name: Upload Windows package
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Open-Wifi-Windows-Portable
+          path: dist/OpenWifi.exe
+          retention-days: 30
+      - name: Upload Linux package
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Open-Wifi-Linux-Portable
+          path: dist/OpenWifi
+          retention-days: 30
+      - name: Upload macOS package
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Open-Wifi-macOS-App
+          path: dist/OpenWifi-macOS.zip
+          retention-days: 30
