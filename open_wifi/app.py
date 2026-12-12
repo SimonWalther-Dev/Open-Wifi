@@ -1,8 +1,9 @@
-from PySide6.QtCore import QThread, Signal, QSettings, QLocale, Qt
+from PySide6.QtCore import QThread, Signal, QSettings, QLocale, Qt, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QComboBox, QFrame, QGridLayout, QTextEdit,
-    QLineEdit, QStackedWidget
+    QLineEdit, QStackedWidget, QDialog
 )
 
 from open_wifi.i18n import TEXT
@@ -16,6 +17,175 @@ LANGUAGES = [
     ("Français", "fr"), ("Italiano", "it"), ("Nederlands", "nl"),
     ("Polski", "pl"), ("Português", "pt"), ("Türkçe", "tr"),
 ]
+
+
+
+DONATE_TEXT = {
+    "en": {
+        "nav": "Donate",
+        "page_title": "Support Open Wifi",
+        "subtitle": "Open Wifi is a free, open-source project. Your support helps make continued development possible.",
+        "card_title": "Why donations matter",
+        "card_text": "Donations help support the time and effort needed to maintain Open Wifi, improve its diagnostics, fix bugs and add new features. The project can remain free and open source for everyone.",
+        "thanks": "Thank you for using Open Wifi and considering supporting its development.",
+        "button": "Donate",
+        "dialog_title": "Before you continue",
+        "dialog_intro": "Thank you for considering a donation to Open Wifi!",
+        "disclaimer_title": "Please read before donating",
+        "disclaimer_1": "Donations are voluntary. They are not a purchase or payment for a product or service.",
+        "disclaimer_2": "A donation does not guarantee specific features, personal support or a particular development schedule.",
+        "disclaimer_3": "Payments are processed by PayPal. The PayPal account and payment management are managed by my parents.",
+        "disclaimer_4": "You will leave Open Wifi and open PayPal in your browser. Review PayPal's information before confirming. Open Wifi does not collect payment details.",
+        "cancel": "Cancel",
+        "continue": "Donate with PayPal"
+    },
+    "de": {
+        "nav": "Donate",
+        "page_title": "Open Wifi unterstützen",
+        "subtitle": "Open Wifi ist ein kostenloses Open-Source-Projekt. Deine Unterstützung hilft dabei, die Weiterentwicklung möglich zu machen.",
+        "card_title": "Warum Spenden helfen",
+        "card_text": "Spenden unterstützen den Zeit- und Arbeitsaufwand für die Pflege von Open Wifi, bessere Diagnosen, Fehlerbehebungen und neue Funktionen. Das Projekt kann dadurch für alle kostenlos und quelloffen bleiben.",
+        "thanks": "Danke, dass du Open Wifi verwendest und eine Unterstützung des Projekts in Betracht ziehst.",
+        "button": "Spenden",
+        "dialog_title": "Bevor es weitergeht",
+        "dialog_intro": "Vielen Dank, dass du eine Spende für Open Wifi in Betracht ziehst!",
+        "disclaimer_title": "Bitte vor dem Spenden lesen",
+        "disclaimer_1": "Spenden sind freiwillig. Sie sind kein Kauf und keine Zahlung für ein Produkt oder eine Dienstleistung.",
+        "disclaimer_2": "Eine Spende garantiert keine bestimmten Funktionen, persönlichen Support oder einen festen Entwicklungszeitplan.",
+        "disclaimer_3": "Die Zahlung wird über PayPal abgewickelt. Das PayPal-Konto und die Zahlungsverwaltung werden von meinen Eltern verwaltet.",
+        "disclaimer_4": "Du verlässt Open Wifi und öffnest PayPal im Browser. Prüfe dort alle Angaben vor dem Bestätigen. Open Wifi erfasst keine Zahlungsdaten.",
+        "cancel": "Abbrechen",
+        "continue": "Mit PayPal spenden"
+    },
+    "es": {
+        "nav": "Donar",
+        "page_title": "Apoya Open Wifi",
+        "subtitle": "Open Wifi es un proyecto gratuito y de código abierto. Tu apoyo ayuda a que pueda seguir desarrollándose.",
+        "card_title": "Por qué ayudan las donaciones",
+        "card_text": "Las donaciones ayudan a cubrir el tiempo y el esfuerzo necesarios para mantener Open Wifi, mejorar sus diagnósticos, corregir errores y añadir funciones. Así, el proyecto puede seguir siendo gratuito y de código abierto para todos.",
+        "thanks": "Gracias por usar Open Wifi y por considerar apoyar su desarrollo.",
+        "button": "Donar",
+        "dialog_title": "Antes de continuar",
+        "dialog_intro": "¡Gracias por considerar una donación a Open Wifi!",
+        "disclaimer_title": "Lee esto antes de donar",
+        "disclaimer_1": "Las donaciones son voluntarias. No constituyen una compra ni el pago de un producto o servicio.",
+        "disclaimer_2": "Una donación no garantiza funciones concretas, asistencia personal ni un calendario de desarrollo específico.",
+        "disclaimer_3": "Los pagos se procesan mediante PayPal. Mis padres gestionan la cuenta de PayPal y los pagos.",
+        "disclaimer_4": "Saldrás de Open Wifi y PayPal se abrirá en tu navegador. Revisa la información de PayPal antes de confirmar. Open Wifi no recopila datos de pago.",
+        "cancel": "Cancelar",
+        "continue": "Donar con PayPal"
+    },
+    "fr": {
+        "nav": "Faire un don",
+        "page_title": "Soutenir Open Wifi",
+        "subtitle": "Open Wifi est un projet gratuit et open source. Votre soutien contribue à rendre son développement continu possible.",
+        "card_title": "Pourquoi les dons sont utiles",
+        "card_text": "Les dons contribuent au temps et au travail nécessaires pour maintenir Open Wifi, améliorer les diagnostics, corriger les erreurs et ajouter des fonctionnalités. Le projet peut ainsi rester gratuit et open source pour tous.",
+        "thanks": "Merci d’utiliser Open Wifi et d’envisager de soutenir son développement.",
+        "button": "Faire un don",
+        "dialog_title": "Avant de continuer",
+        "dialog_intro": "Merci d’envisager un don à Open Wifi !",
+        "disclaimer_title": "À lire avant de faire un don",
+        "disclaimer_1": "Les dons sont volontaires. Il ne s’agit ni d’un achat ni du paiement d’un produit ou d’un service.",
+        "disclaimer_2": "Un don ne garantit aucune fonctionnalité précise, assistance personnelle ou date de développement.",
+        "disclaimer_3": "Les paiements sont traités par PayPal. Le compte PayPal et la gestion des paiements sont administrés par mes parents.",
+        "disclaimer_4": "Vous quitterez Open Wifi et PayPal s’ouvrira dans votre navigateur. Vérifiez les informations de PayPal avant de confirmer. Open Wifi ne collecte aucune donnée de paiement.",
+        "cancel": "Annuler",
+        "continue": "Faire un don avec PayPal"
+    },
+    "it": {
+        "nav": "Dona",
+        "page_title": "Sostieni Open Wifi",
+        "subtitle": "Open Wifi è un progetto gratuito e open source. Il tuo sostegno aiuta a renderne possibile lo sviluppo continuo.",
+        "card_title": "Perché le donazioni sono importanti",
+        "card_text": "Le donazioni aiutano a sostenere il tempo e il lavoro necessari per mantenere Open Wifi, migliorare la diagnostica, correggere i problemi e aggiungere nuove funzionalità. Il progetto può così restare gratuito e open source per tutti.",
+        "thanks": "Grazie per usare Open Wifi e per considerare di sostenerne lo sviluppo.",
+        "button": "Dona",
+        "dialog_title": "Prima di continuare",
+        "dialog_intro": "Grazie per aver preso in considerazione una donazione a Open Wifi!",
+        "disclaimer_title": "Leggi prima di donare",
+        "disclaimer_1": "Le donazioni sono volontarie. Non sono un acquisto né il pagamento di un prodotto o servizio.",
+        "disclaimer_2": "Una donazione non garantisce funzioni specifiche, assistenza personale o tempi di sviluppo precisi.",
+        "disclaimer_3": "I pagamenti sono elaborati da PayPal. Il conto PayPal e la gestione dei pagamenti sono amministrati dai miei genitori.",
+        "disclaimer_4": "Uscirai da Open Wifi e PayPal si aprirà nel browser. Controlla le informazioni di PayPal prima di confermare. Open Wifi non raccoglie dati di pagamento.",
+        "cancel": "Annulla",
+        "continue": "Dona con PayPal"
+    },
+    "nl": {
+        "nav": "Doneren",
+        "page_title": "Steun Open Wifi",
+        "subtitle": "Open Wifi is een gratis opensourceproject. Jouw steun helpt om de verdere ontwikkeling mogelijk te maken.",
+        "card_title": "Waarom donaties helpen",
+        "card_text": "Donaties ondersteunen de tijd en het werk die nodig zijn om Open Wifi te onderhouden, de diagnose te verbeteren, fouten op te lossen en functies toe te voegen. Zo kan het project gratis en opensource blijven voor iedereen.",
+        "thanks": "Bedankt voor het gebruiken van Open Wifi en het overwegen van steun voor de ontwikkeling.",
+        "button": "Doneren",
+        "dialog_title": "Voordat je verdergaat",
+        "dialog_intro": "Bedankt dat je een donatie aan Open Wifi overweegt!",
+        "disclaimer_title": "Lees dit voordat je doneert",
+        "disclaimer_1": "Donaties zijn vrijwillig. Het is geen aankoop of betaling voor een product of dienst.",
+        "disclaimer_2": "Een donatie garandeert geen specifieke functies, persoonlijke ondersteuning of vaste ontwikkelplanning.",
+        "disclaimer_3": "Betalingen worden verwerkt via PayPal. Mijn ouders beheren het PayPal-account en de betalingen.",
+        "disclaimer_4": "Je verlaat Open Wifi en PayPal wordt in je browser geopend. Controleer de informatie van PayPal voordat je bevestigt. Open Wifi verzamelt geen betaalgegevens.",
+        "cancel": "Annuleren",
+        "continue": "Doneren met PayPal"
+    },
+    "pl": {
+        "nav": "Wesprzyj",
+        "page_title": "Wesprzyj Open Wifi",
+        "subtitle": "Open Wifi to darmowy projekt open source. Twoje wsparcie pomaga umożliwić jego dalszy rozwój.",
+        "card_title": "Dlaczego darowizny pomagają",
+        "card_text": "Darowizny wspierają czas i pracę potrzebne do utrzymania Open Wifi, ulepszania diagnostyki, naprawiania błędów i dodawania funkcji. Dzięki temu projekt może pozostać bezpłatny i otwarty dla wszystkich.",
+        "thanks": "Dziękujemy za korzystanie z Open Wifi i rozważenie wsparcia jego rozwoju.",
+        "button": "Wesprzyj",
+        "dialog_title": "Zanim przejdziesz dalej",
+        "dialog_intro": "Dziękujemy za rozważenie darowizny na rzecz Open Wifi!",
+        "disclaimer_title": "Przeczytaj przed przekazaniem darowizny",
+        "disclaimer_1": "Darowizny są dobrowolne. Nie są zakupem ani opłatą za produkt lub usługę.",
+        "disclaimer_2": "Darowizna nie gwarantuje określonych funkcji, indywidualnego wsparcia ani konkretnego harmonogramu rozwoju.",
+        "disclaimer_3": "Płatności są obsługiwane przez PayPal. Moi rodzice zarządzają kontem PayPal i płatnościami.",
+        "disclaimer_4": "Otworzysz PayPal w przeglądarce poza Open Wifi. Przed potwierdzeniem sprawdź informacje w PayPal. Open Wifi nie zbiera danych płatniczych.",
+        "cancel": "Anuluj",
+        "continue": "Wesprzyj przez PayPal"
+    },
+    "pt": {
+        "nav": "Doar",
+        "page_title": "Apoiar o Open Wifi",
+        "subtitle": "O Open Wifi é um projeto gratuito e de código aberto. O teu apoio ajuda a tornar possível a sua continuação e desenvolvimento.",
+        "card_title": "Porque é que os donativos ajudam",
+        "card_text": "Os donativos ajudam a apoiar o tempo e o trabalho necessários para manter o Open Wifi, melhorar os diagnósticos, corrigir erros e adicionar funcionalidades. Assim, o projeto pode continuar gratuito e de código aberto para todos.",
+        "thanks": "Obrigado por utilizar o Open Wifi e por considerar apoiar o seu desenvolvimento.",
+        "button": "Doar",
+        "dialog_title": "Antes de continuar",
+        "dialog_intro": "Obrigado por considerar fazer um donativo ao Open Wifi!",
+        "disclaimer_title": "Leia antes de fazer um donativo",
+        "disclaimer_1": "Os donativos são voluntários. Não constituem uma compra nem o pagamento de um produto ou serviço.",
+        "disclaimer_2": "Um donativo não garante funcionalidades específicas, apoio pessoal ou um calendário de desenvolvimento definido.",
+        "disclaimer_3": "Os pagamentos são processados pelo PayPal. A conta PayPal e a gestão dos pagamentos são feitas pelos meus pais.",
+        "disclaimer_4": "Vai sair do Open Wifi e o PayPal será aberto no navegador. Reveja as informações do PayPal antes de confirmar. O Open Wifi não recolhe dados de pagamento.",
+        "cancel": "Cancelar",
+        "continue": "Doar com PayPal"
+    },
+    "tr": {
+        "nav": "Bağış yap",
+        "page_title": "Open Wifi'yi destekleyin",
+        "subtitle": "Open Wifi ücretsiz ve açık kaynaklı bir projedir. Desteğiniz, geliştirme çalışmalarının sürdürülmesine yardımcı olur.",
+        "card_title": "Bağışlar neden önemli?",
+        "card_text": "Bağışlar; Open Wifi'nin bakımını yapmak, tanılamayı geliştirmek, hataları düzeltmek ve yeni özellikler eklemek için gereken zaman ve emeği destekler. Böylece proje herkes için ücretsiz ve açık kaynaklı kalabilir.",
+        "thanks": "Open Wifi'yi kullandığınız ve geliştirilmesini desteklemeyi düşündüğünüz için teşekkürler.",
+        "button": "Bağış yap",
+        "dialog_title": "Devam etmeden önce",
+        "dialog_intro": "Open Wifi'ye bağış yapmayı düşündüğünüz için teşekkürler!",
+        "disclaimer_title": "Bağış yapmadan önce lütfen okuyun",
+        "disclaimer_1": "Bağışlar gönüllüdür. Bir ürün veya hizmet satın alma ya da ödeme anlamına gelmez.",
+        "disclaimer_2": "Bağış, belirli özellikleri, kişisel desteği veya kesin bir geliştirme takvimini garanti etmez.",
+        "disclaimer_3": "Ödemeler PayPal üzerinden işlenir. PayPal hesabı ve ödeme yönetimi ebeveynlerim tarafından yürütülür.",
+        "disclaimer_4": "Open Wifi'den ayrılarak tarayıcınızda PayPal'ı açacaksınız. Onaylamadan önce PayPal bilgilerini inceleyin. Open Wifi ödeme bilgilerini toplamaz.",
+        "cancel": "İptal",
+        "continue": "PayPal ile bağış yap"
+    }
+}
+
+
 
 
 class AnimatedCard(QFrame):
@@ -92,10 +262,16 @@ class MainWindow(QMainWindow):
         self.overview_nav.clicked.connect(lambda: self.set_page(0))
         side_layout.addWidget(self.overview_nav)
 
+        self.donate_nav = QPushButton("♥   Donate")
+        self.donate_nav.setObjectName("navButton")
+        self.donate_nav.setCheckable(True)
+        self.donate_nav.clicked.connect(lambda: self.set_page(1))
+        side_layout.addWidget(self.donate_nav)
+
         self.settings_nav = QPushButton("⚙   Settings")
         self.settings_nav.setObjectName("navButton")
         self.settings_nav.setCheckable(True)
-        self.settings_nav.clicked.connect(lambda: self.set_page(1))
+        self.settings_nav.clicked.connect(lambda: self.set_page(2))
         side_layout.addWidget(self.settings_nav)
         side_layout.addStretch(1)
 
@@ -125,6 +301,7 @@ class MainWindow(QMainWindow):
         self.pages = QStackedWidget()
         self.pages.setObjectName("pages")
         self.pages.addWidget(self.build_overview_page())
+        self.pages.addWidget(self.build_donate_page())
         self.pages.addWidget(self.build_settings_page())
         content_layout.addWidget(self.pages, 1)
 
@@ -291,12 +468,132 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.settings_note)
         return page
 
+    def build_donate_page(self):
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(16)
+
+        hero = AnimatedCard()
+        hero.setObjectName("panel")
+        hero_layout = QVBoxLayout(hero)
+        hero_layout.setContentsMargins(28, 30, 28, 28)
+        hero_layout.setSpacing(12)
+
+        self.donate_icon = QLabel("♥")
+        self.donate_icon.setObjectName("donateIcon")
+        self.donate_icon.setAlignment(Qt.AlignCenter)
+        hero_layout.addWidget(self.donate_icon)
+
+        self.donate_title = QLabel()
+        self.donate_title.setObjectName("donateTitle")
+        self.donate_title.setAlignment(Qt.AlignCenter)
+        hero_layout.addWidget(self.donate_title)
+
+        self.donate_subtitle = QLabel()
+        self.donate_subtitle.setObjectName("donateSubtitle")
+        self.donate_subtitle.setAlignment(Qt.AlignCenter)
+        self.donate_subtitle.setWordWrap(True)
+        hero_layout.addWidget(self.donate_subtitle)
+        layout.addWidget(hero)
+
+        info = AnimatedCard()
+        info.setObjectName("panel")
+        info_layout = QVBoxLayout(info)
+        info_layout.setContentsMargins(20, 18, 20, 18)
+        info_layout.setSpacing(8)
+
+        self.donate_card_title = QLabel()
+        self.donate_card_title.setObjectName("sectionTitle")
+        info_layout.addWidget(self.donate_card_title)
+
+        self.donate_card_text = QLabel()
+        self.donate_card_text.setObjectName("muted")
+        self.donate_card_text.setWordWrap(True)
+        info_layout.addWidget(self.donate_card_text)
+        layout.addWidget(info)
+
+        layout.addStretch(1)
+
+        self.donate_thanks = QLabel()
+        self.donate_thanks.setObjectName("donateThanks")
+        self.donate_thanks.setAlignment(Qt.AlignCenter)
+        self.donate_thanks.setWordWrap(True)
+        layout.addWidget(self.donate_thanks)
+
+        button_row = QHBoxLayout()
+        button_row.addStretch(1)
+        self.donate_button = QPushButton()
+        self.donate_button.setObjectName("primary")
+        self.donate_button.setMinimumWidth(190)
+        self.donate_button.clicked.connect(self.open_donate_dialog)
+        button_row.addWidget(self.donate_button)
+        button_row.addStretch(1)
+        layout.addLayout(button_row)
+        return page
+
+    def open_donate_dialog(self):
+        text = DONATE_TEXT[self.lang]
+        dialog = QDialog(self)
+        dialog.setObjectName("donateDialog")
+        dialog.setWindowTitle(text["dialog_title"])
+        dialog.setMinimumWidth(500)
+        dialog.setMaximumWidth(560)
+
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(24, 22, 24, 20)
+        layout.setSpacing(12)
+
+        intro = QLabel(text["dialog_intro"])
+        intro.setObjectName("donateDialogTitle")
+        intro.setWordWrap(True)
+        layout.addWidget(intro)
+
+        disclaimer_title = QLabel(text["disclaimer_title"])
+        disclaimer_title.setObjectName("sectionTitle")
+        layout.addWidget(disclaimer_title)
+
+        disclaimer_text = "\n\n".join(
+            "• " + text[f"disclaimer_{number}"] for number in range(1, 5)
+        )
+        disclaimer = QLabel(disclaimer_text)
+        disclaimer.setObjectName("muted")
+        disclaimer.setWordWrap(True)
+        disclaimer.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        layout.addWidget(disclaimer)
+
+        buttons = QHBoxLayout()
+        buttons.addStretch(1)
+
+        cancel_button = QPushButton(text["cancel"])
+        cancel_button.setObjectName("secondary")
+        cancel_button.clicked.connect(dialog.reject)
+        buttons.addWidget(cancel_button)
+
+        continue_button = QPushButton(text["continue"])
+        continue_button.setObjectName("primary")
+        continue_button.clicked.connect(dialog.accept)
+        buttons.addWidget(continue_button)
+        layout.addLayout(buttons)
+
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            QDesktopServices.openUrl(QUrl("https://www.paypal.me/SimonWaltherDev"))
+
     def translate_ui(self):
         text = TEXT[self.lang]
         self.setWindowTitle(text["title"])
         self.overview_nav.setText("▦   " + text["nav_overview"])
+        self.donate_nav.setText("♥   " + DONATE_TEXT[self.lang]["nav"])
         self.settings_nav.setText("⚙   " + text["nav_settings"])
         self.footer.setText(text["footer"])
+
+        donate_text = DONATE_TEXT[self.lang]
+        self.donate_title.setText(donate_text["page_title"])
+        self.donate_subtitle.setText(donate_text["subtitle"])
+        self.donate_card_title.setText(donate_text["card_title"])
+        self.donate_card_text.setText(donate_text["card_text"])
+        self.donate_thanks.setText(donate_text["thanks"])
+        self.donate_button.setText(donate_text["button"])
         self.overview_subtitle.setText(text["overview_subtitle"])
         self.target_label.setText(text["target"])
         self.target_input.setPlaceholderText(text["target_hint"])
@@ -326,9 +623,12 @@ class MainWindow(QMainWindow):
         self.theme_box.setCurrentIndex(0 if self.theme == "dark" else 1)
         self.theme_box.blockSignals(False)
 
-        self.page_heading.setText(
-            text["overview_title"] if self.pages.currentIndex() == 0 else text["settings_title"]
-        )
+        page_titles = {
+            0: text["overview_title"],
+            1: DONATE_TEXT[self.lang]["page_title"],
+            2: text["settings_title"],
+        }
+        self.page_heading.setText(page_titles.get(self.pages.currentIndex(), text["overview_title"]))
         self.status_label.setText(text["ready"])
         self.show_network()
         if self.last_ping is not None:
@@ -354,11 +654,15 @@ class MainWindow(QMainWindow):
     def set_page(self, index):
         self.pages.setCurrentIndex(index)
         self.overview_nav.setChecked(index == 0)
-        self.settings_nav.setChecked(index == 1)
+        self.donate_nav.setChecked(index == 1)
+        self.settings_nav.setChecked(index == 2)
         text = TEXT[self.lang]
-        self.page_heading.setText(
-            text["overview_title"] if index == 0 else text["settings_title"]
-        )
+        page_titles = {
+            0: text["overview_title"],
+            1: DONATE_TEXT[self.lang]["page_title"],
+            2: text["settings_title"],
+        }
+        self.page_heading.setText(page_titles.get(index, text["overview_title"]))
 
 
     def change_language(self):
@@ -396,6 +700,11 @@ class MainWindow(QMainWindow):
             QLabel#fieldLabel, QLabel#sectionTitle {{ font-size:14px; font-weight:700; }}
             QLabel#metricLabel {{ color:{muted}; font-size:11px; font-weight:650; }}
             QLabel#metricValue {{ color:{fg}; font-size:25px; font-weight:750; }}
+            QLabel#donateIcon {{ color:{accent}; font-size:42px; font-weight:800; }}
+            QLabel#donateTitle {{ color:{fg}; font-size:25px; font-weight:800; }}
+            QLabel#donateSubtitle {{ color:{muted}; font-size:14px; }}
+            QLabel#donateThanks {{ color:{muted}; font-size:12px; }}
+            QLabel#donateDialogTitle {{ color:{fg}; font-size:17px; font-weight:750; }}
             QFrame#panel, QFrame#metricCard {{
                 background:{panel}; border:1px solid {border}; border-radius:10px;
             }}
@@ -430,6 +739,12 @@ class MainWindow(QMainWindow):
             }}
             QPushButton#primary:hover {{ background:#70d9c6; }}
             QPushButton#primary:disabled {{ background:{muted}; color:{panel}; }}
+            QPushButton#secondary {{
+                background:transparent; color:{fg}; border:1px solid {border};
+                border-radius:7px; padding:10px 16px; font-weight:650;
+            }}
+            QPushButton#secondary:hover {{ background:{panel}; }}
+            QDialog#donateDialog {{ background:{bg}; color:{fg}; }}
         """)
 
     def start_scan(self):
@@ -442,7 +757,6 @@ class MainWindow(QMainWindow):
         self.scan_button.setEnabled(False)
         self.status_label.setText(TEXT[self.lang]["checking"])
         self.status_dot.setStyleSheet("color:#51c7b1;font-size:15px")
-        self.status_effect.setOpacity(1.0)
         self.output.setPlainText(TEXT[self.lang]["checking"])
         self.worker = DiagnosticWorker(host)
         self.worker.result_ready.connect(self.show_results)
