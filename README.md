@@ -15,7 +15,11 @@ Open Wifi measures latency, packet loss and latency variation, reads Wi-Fi detai
 - Editable ping destination: use an IP address or DNS hostname. Default: `8.8.8.8`.
 - Average, minimum and maximum latency, packet loss and jitter.
 - Better explanations for unreachable hosts, DNS errors, high latency, packet loss and unstable response times.
-- Best-effort Wi-Fi SSID and signal information from native OS tools.
+- Best-effort Wi-Fi SSID, signal, band, channel and radio-standard information from native OS tools.
+- Optional live ping monitoring with a rolling local history and latency alerts.
+- Optional capped download/upload speed test and latency-under-load measurement.
+- Rule-based smart analysis that correlates latency, packet loss, jitter, Wi-Fi signal and load-test results.
+- Exportable JSON diagnostic reports with a privacy reminder.
 - No account, telemetry, password collection, or scanning of other people's networks.
 
 ## Download for Windows
@@ -61,7 +65,7 @@ The app sends 12 ICMP echo requests to the selected host and calculates latency,
 
 **A high ping does not automatically mean weak Wi-Fi.** Possible causes include wireless interference, router load, internet congestion, routing, or the remote test host. Recommendations are therefore presented as likely areas to investigate, not guaranteed root-cause detection.
 
-The app only inspects the computer's own active connection. It does not attempt to access routers, collect Wi-Fi passwords, or inspect other people's devices or networks.
+The optional speed test transfers up to approximately 9 MB per run using Cloudflare's public speed-test endpoint. Live monitoring sends periodic ping requests to the user-selected host. Reports may contain the local Wi-Fi network name; review the JSON file before sharing it. These optional features are started manually. The app only inspects the computer's own active connection. It does not attempt to access routers, collect Wi-Fi passwords, or inspect other people's devices or networks.
 
 ## Project structure
 
@@ -87,9 +91,12 @@ Open-Wifi/
 - [x] Modular dashboard redesign
 - [x] Automated Windows executable build
 - [ ] More reliable adapter detection on all platforms
-- [ ] Optional download/upload speed test with explicit user consent
-- [ ] Connection history and report export
-- [ ] Packaged installers for Windows, Linux and macOS
+- [x] Optional download/upload speed test with explicit user consent
+- [x] Local connection history and JSON report export
+- [x] Live ping monitoring
+- [x] Rule-based smart analysis and extended Wi-Fi radio details
+- [ ] OS notifications and configurable background monitoring
+- [ ] Signed installers and automatic update flow for Windows, Linux and macOS
 
 ## Contributing
 
