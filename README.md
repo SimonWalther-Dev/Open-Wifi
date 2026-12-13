@@ -111,9 +111,11 @@ AI was used to help develop parts of this software (for example translating).
 
 You can Donate to this project trough: 
 
-https://www.paypal.me/SimonWaltherDev  (Managed by Parents)
+https://www.paypal.me/SimonWaltherDev  
 
 https://ko-fi.com/simonwaltherdev
+
+(Both are Managed by Parents)
 
 ## License
 
